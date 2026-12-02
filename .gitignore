@@ -3,3 +3,8 @@ __pycache__/
 *.pth
 .ipynb_checkpoints/
 external/
+runs/
+logs/
+*.pt
+*.pt.tmp
+.venv/
