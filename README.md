@@ -41,3 +41,27 @@ sbatch --array=0 --time=2-00:00:00 hpc/train_array.sbatch hpc/final.txt
 Each run folder: `config.json` (args, GPU, git commit, job id), `history.csv` (per-epoch loss,
 IoU, lr, train/val time, img/s, GPU memory), `best.pt` (weights), `summary.json` (best epoch,
 val + full test IoU with per-spacecraft and per-size breakdown, total hours, latency).
+
+## Possible improvements
+
+Ordered from cheapest to most work. The SPARK score averages IoU thresholds up to 0.95, so
+precise boundaries and the absence of small errors matter most.
+
+**No retraining (evaluate on `best.pt`)**
+- Test-time augmentation: average predictions over flips / 90° rotations (same as training augmentations).
+- Post-processing: keep the largest body component, remove small blobs, drop panels not attached to the body.
+
+**Training changes (screen with 10% runs first, ~20-25 min each on the RTX 5090)**
+- Stronger encoder (the only ablation that clearly helped): ConvNeXt-T/S, EfficientNet-B4, SegFormer-B2.
+- Short low-LR fine-tune with CE + Lovász (optimises IoU directly; unlike the class-weighted losses that hurt).
+- EMA of the weights.
+- Longer schedule (40-50 epochs) if the score is still rising at epoch 30.
+- Larger crops (768) for more context.
+
+**Bigger changes**
+- Detect-then-segment: crop around the spacecraft and resize, so small objects (the weakest case) get more pixels.
+- Ensemble of 2-3 models (different encoders or seeds).
+- Final submission only: train on train + val once the config is frozen (no held-out score left).
+
+Start with an error analysis of the worst images (Smart1 and VenusExpress are the hardest) to see
+whether failures are boundaries, thin panels or stray blobs.
