@@ -1,0 +1,5 @@
+# ~10 min check that env, data paths, GPU and all three input modes work on the cluster:
+#   sbatch --array=0-2 --time=0:30:00 hpc/train_array.sbatch hpc/smoke.txt
+smoke_crop   --limit 64 --epochs 2 --test --test-frac 0.01 --input-mode crop   --batch-size 16
+smoke_resize --limit 64 --epochs 2 --test --test-frac 0.01 --input-mode resize --batch-size 16
+smoke_full   --limit 64 --epochs 2 --test --test-frac 0.01 --input-mode full   --batch-size 4

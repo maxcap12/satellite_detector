@@ -1,0 +1,3 @@
+# Final model on all 60k training images. Copy the winning flags from experiments.txt.
+#   sbatch --array=0 --time=2-00:00:00 hpc/train_array.sbatch hpc/final.txt
+final_crop_cedice   --train-frac 1.0 --val-frac 0.25 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce_dice --seed 0

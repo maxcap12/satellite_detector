@@ -1,0 +1,24 @@
+# <run-name> <train.py args>  -- one run per line, index = Slurm array task id (0-based).
+# Every run: 10% of train (stratified, same images for all runs), 10% of val for model
+# selection, full test set for the final numbers. Change ONE factor vs the baseline per line.
+
+# --- A. input mode (loss = ce_dice). Batch size keeps pixels per batch equal (16x512² = 4x1024²)
+crop_cedice_s0      --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop   --size 512 --batch-size 16 --loss ce_dice --seed 0
+resize_cedice_s0    --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode resize --size 512 --batch-size 16 --loss ce_dice --seed 0
+full_cedice_s0      --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode full              --batch-size 4  --loss ce_dice --seed 0
+
+# --- B. loss (input = crop)
+crop_ce_s0          --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce --seed 0
+crop_cew_s0         --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce --class-weights 0.5 1 2 --seed 0
+crop_dice_s0        --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss dice --seed 0
+crop_focaldice_s0   --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss focal_dice --seed 0
+
+# --- C. small-object oversampling
+crop_cedice_sampler_s0 --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce_dice --small-object-sampler --seed 0
+
+# --- D. seed repeats of the baseline: run-to-run noise, needed to call a difference real
+crop_cedice_s1      --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce_dice --seed 1
+crop_cedice_s2      --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce_dice --seed 2
+
+# --- E. encoder capacity
+crop_cedice_r50_s0  --train-frac 0.1 --val-frac 0.1 --test --epochs 30 --input-mode crop --size 512 --batch-size 16 --loss ce_dice --encoder resnet50 --seed 0
