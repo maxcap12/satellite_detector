@@ -1,0 +1,9 @@
+torch
+torchvision
+segmentation-models-pytorch>=0.5
+albumentations>=2.0
+opencv-python-headless
+pandas
+tqdm
+matplotlib
+tabulate
