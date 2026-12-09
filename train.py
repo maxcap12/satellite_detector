@@ -8,6 +8,7 @@ Adaptations from the data analysis:
 
 Ablation switches (for the report):
   --input-mode crop|resize|full   how training images reach the network
+  --arch unet|segformer           decoder (segformer with --encoder mit_b0..mit_b5)
   --loss ce_dice|ce|dice|focal_dice
   --train-frac / --val-frac       stratified, seed-fixed subsets (same subset for every run)
 
@@ -183,6 +184,15 @@ def build_test_loader(args, val_idx):
     test_ds = Subset(test_ds, pool)
     return DataLoader(test_ds, batch_size=args.val_batch_size, shuffle=False,
                       num_workers=args.workers, pin_memory=torch.cuda.is_available())
+
+
+ARCHS = {"unet": smp.Unet, "segformer": smp.Segformer}
+
+
+def build_model(arch="unet", encoder="resnet34", encoder_weights="imagenet"):
+    """unet: U-Net decoder on a CNN encoder (resnet34, resnet50, ...);
+    segformer: SegFormer all-MLP decoder, use a Mix Transformer encoder (mit_b0 ... mit_b5)."""
+    return ARCHS[arch](encoder, encoder_weights=encoder_weights, classes=NUM_SEG_CLASSES)
 
 
 class CombinedLoss(torch.nn.Module):
@@ -361,6 +371,8 @@ def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--root", default="data")
     p.add_argument("--out", default="runs/unet_r34")
+    p.add_argument("--arch", choices=list(ARCHS), default="unet",
+                   help="decoder: unet, or segformer (with --encoder mit_b2 etc.)")
     p.add_argument("--encoder", default="resnet34")
     p.add_argument("--input-mode", choices=["crop", "resize", "full"], default="crop",
                    help="crop: native-res random crops; resize: whole image downscaled to "
@@ -412,8 +424,7 @@ def main():
     (out / "config.json").write_text(json.dumps({**vars(args), "env": env}, indent=2))
 
     train_dl, val_dl, val_idx = build_loaders(args)
-    model = smp.Unet(args.encoder, encoder_weights="imagenet",
-                     classes=NUM_SEG_CLASSES).to(device)
+    model = build_model(args.arch, args.encoder).to(device)
     loss_fn = CombinedLoss(args.loss, args.class_weights).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr,
                                   weight_decay=args.weight_decay)
